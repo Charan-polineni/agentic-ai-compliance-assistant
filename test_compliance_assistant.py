@@ -1,0 +1,68 @@
+"""Regression checks for the fictional vendor-policy workflow."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from compliance_assistant import CONTROLS, review
+
+
+class ReviewTests(unittest.TestCase):
+    def case(self, personal=True, evidence=None):
+        return {"vendor": "Example Vendor", "processes_personal_data": personal,
+                "evidence": {} if evidence is None else evidence}
+
+    def test_missing_and_unmet_are_distinct(self):
+        result = review(self.case(evidence={"security_review_complete": True,
+                              "data_processing_agreement_signed": False}))
+        self.assertEqual(result["review_status"], "follow_up_required")
+        self.assertEqual([item["status"] for item in result["findings"]],
+                         ["met", "not_met", "missing"])
+        self.assertIsNone(result["findings"][0]["follow_up"])
+        self.assertTrue(result["findings"][1]["follow_up"])
+
+    def test_complete_case_is_ready_for_human_not_approved(self):
+        result = review(self.case(evidence={control: True for control in CONTROLS}))
+        self.assertEqual(result["review_status"], "ready_for_human_review")
+        self.assertTrue(all(item["status"] == "met" for item in result["findings"]))
+
+    def test_non_personal_data_case_only_requires_security(self):
+        result = review(self.case(False, {"security_review_complete": True}))
+        self.assertEqual(result["review_status"], "ready_for_human_review")
+        self.assertEqual([item["control"] for item in result["findings"]],
+                         ["security_review_complete"])
+
+    def test_explicit_null_is_missing(self):
+        result = review(self.case(evidence={"security_review_complete": None}))
+        self.assertEqual(result["findings"][0]["status"], "missing")
+
+    def test_invalid_case_rejected(self):
+        for case in ([], {}, {"vendor": " ", "processes_personal_data": True},
+                     self.case("yes"), self.case(evidence=[]),
+                     self.case(evidence={"security_review_complete": 1}),
+                     self.case(evidence={"security_review_complete": "true"})):
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                review(case)
+
+    def test_sample_cli(self):
+        script = Path(__file__).with_name("compliance_assistant.py")
+        process = subprocess.run([sys.executable, str(script)], capture_output=True,
+                                 text=True, check=True)
+        self.assertEqual(json.loads(process.stdout)["review_status"], "follow_up_required")
+
+    def test_malformed_json_cli_fails_without_report(self):
+        script = Path(__file__).with_name("compliance_assistant.py")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bad.json"
+            path.write_text("{", encoding="utf-8")
+            process = subprocess.run([sys.executable, str(script), str(path)],
+                                     capture_output=True, text=True)
+        self.assertEqual(process.returncode, 2)
+        self.assertEqual(process.stdout, "")
+        self.assertIn("error:", process.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
