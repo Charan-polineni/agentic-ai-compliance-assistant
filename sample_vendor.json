@@ -1,0 +1,8 @@
+{
+  "vendor": "Example Analytics",
+  "processes_personal_data": true,
+  "evidence": {
+    "security_review_complete": true,
+    "data_processing_agreement_signed": false
+  }
+}
