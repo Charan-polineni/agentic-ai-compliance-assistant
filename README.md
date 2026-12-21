@@ -34,7 +34,7 @@ python compliance_assistant.py my_vendor.json
 ## How the review works
 
 1. **Plan.** Select the security review for every vendor. Add the agreement and retention controls when the vendor processes personal data.
-2. **Evaluate.** Treat `true` as met, `false` as unmet, and omitted or `null` evidence as missing. Invalid inputs produce an error and exit code 2.
+2. **Evaluate.** Treat `true` as met, `false` as unmet, and omitted or `null` evidence as missing. Unknown evidence control names and non-boolean, non-null evidence values are rejected even if a control does not apply to the case. Invalid inputs produce an error and exit code 2.
 3. **Report.** Return the evidence, result, and follow-up for each applicable control. A case with all controls met is marked `ready_for_human_review`. A human makes the final decision.
 
 The rule definitions live in `compliance_assistant.py`. To extend the project with an AI model, add a document-reading step that proposes evidence with source excerpts. Keep the control checks deterministic and have a reviewer verify the proposed evidence.

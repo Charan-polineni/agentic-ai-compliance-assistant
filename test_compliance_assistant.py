@@ -46,6 +46,21 @@ class ReviewTests(unittest.TestCase):
             with self.subTest(case=case), self.assertRaises(ValueError):
                 review(case)
 
+    def test_unknown_evidence_control_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Unknown evidence controls"):
+            review(self.case(evidence={"security_review_complet": True}))
+
+    def test_invalid_inapplicable_evidence_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "must be true, false, or null"):
+            review(self.case(False, {"security_review_complete": True,
+                                    "retention_schedule_documented": "yes"}))
+
+    def test_valid_inapplicable_evidence_does_not_add_controls(self):
+        result = review(self.case(False, {"security_review_complete": True,
+                                          "retention_schedule_documented": False}))
+        self.assertEqual(result["review_status"], "ready_for_human_review")
+        self.assertEqual(len(result["findings"]), 1)
+
     def test_sample_cli(self):
         script = Path(__file__).with_name("compliance_assistant.py")
         process = subprocess.run([sys.executable, str(script)], capture_output=True,

@@ -24,12 +24,17 @@ def review(case):
     if not isinstance(evidence, dict):
         raise ValueError("evidence must be a JSON object.")
 
+    unknown = evidence.keys() - CONTROLS.keys()
+    if unknown:
+        raise ValueError("Unknown evidence controls: " + ", ".join(sorted(unknown)))
+    for control, observed in evidence.items():
+        if observed is not None and type(observed) is not bool:
+            raise ValueError(f"{control} must be true, false, or null.")
+
     plan = list(CONTROLS) if processes_data else ["security_review_complete"]
     findings = []
     for control in plan:
         observed = evidence.get(control)
-        if observed is not None and type(observed) is not bool:
-            raise ValueError(f"{control} must be true, false, or null.")
         status = {True: "met", False: "not_met", None: "missing"}[observed]
         findings.append({
             "control": control,
