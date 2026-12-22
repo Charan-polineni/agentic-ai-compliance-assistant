@@ -22,6 +22,34 @@ class ReviewTests(unittest.TestCase):
                          ["met", "not_met", "missing"])
         self.assertIsNone(result["findings"][0]["follow_up"])
         self.assertTrue(result["findings"][1]["follow_up"])
+        self.assertIsNone(result["findings"][0]["evidence_source"])
+        self.assertIsNone(result["findings"][0]["evidence_excerpt"])
+
+    def test_sourced_evidence_is_returned_with_its_finding(self):
+        result = review(self.case(evidence={
+            "security_review_complete": {
+                "value": True,
+                "source": "security-review-summary.txt",
+                "excerpt": "Security review status: complete.",
+            },
+        }))
+        finding = result["findings"][0]
+        self.assertEqual(finding["evidence"], True)
+        self.assertEqual(finding["evidence_source"], "security-review-summary.txt")
+        self.assertEqual(finding["evidence_excerpt"], "Security review status: complete.")
+        self.assertEqual(finding["status"], "met")
+
+    def test_sourced_evidence_schema_and_size_are_validated(self):
+        invalid_evidence = [
+            {"value": True, "source": "policy.txt"},
+            {"value": "true", "source": "policy.txt", "excerpt": "Complete."},
+            {"value": True, "source": " ", "excerpt": "Complete."},
+            {"value": True, "source": "policy.txt", "excerpt": "Complete.", "extra": "no"},
+            {"value": True, "source": "policy.txt", "excerpt": "x" * 1001},
+        ]
+        for observed in invalid_evidence:
+            with self.subTest(observed=observed), self.assertRaises(ValueError):
+                review(self.case(evidence={"security_review_complete": observed}))
 
     def test_complete_case_is_ready_for_human_not_approved(self):
         result = review(self.case(evidence={control: True for control in CONTROLS}))

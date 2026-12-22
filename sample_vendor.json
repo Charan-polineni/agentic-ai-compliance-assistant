@@ -2,7 +2,15 @@
   "vendor": "Example Analytics",
   "processes_personal_data": true,
   "evidence": {
-    "security_review_complete": true,
-    "data_processing_agreement_signed": false
+    "security_review_complete": {
+      "value": true,
+      "source": "security-review-summary.txt",
+      "excerpt": "Security review status: complete."
+    },
+    "data_processing_agreement_signed": {
+      "value": false,
+      "source": "contract-status-summary.txt",
+      "excerpt": "Data processing agreement status: not signed."
+    }
   }
 }

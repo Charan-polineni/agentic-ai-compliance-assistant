@@ -9,6 +9,39 @@ CONTROLS = {
     "data_processing_agreement_signed": "Obtain a signed data processing agreement.",
     "retention_schedule_documented": "Document the data retention schedule.",
 }
+MAX_EVIDENCE_SOURCE_LENGTH = 200
+MAX_EVIDENCE_EXCERPT_LENGTH = 1000
+
+
+def _normalize_evidence(control, observed):
+    if observed is None or type(observed) is bool:
+        return observed, None, None
+    if not isinstance(observed, dict):
+        raise ValueError(f"{control} must be true, false, or null.")
+
+    expected_fields = {"value", "source", "excerpt"}
+    if set(observed) != expected_fields:
+        raise ValueError(f"{control} evidence objects must contain value, source, and excerpt only.")
+
+    value = observed["value"]
+    if type(value) is not bool:
+        raise ValueError(f"{control}.value must be true or false.")
+
+    source = observed["source"]
+    if not isinstance(source, str) or not source.strip():
+        raise ValueError(f"{control}.source must be a non-empty string.")
+    source = source.strip()
+    if len(source) > MAX_EVIDENCE_SOURCE_LENGTH:
+        raise ValueError(f"{control}.source must be at most {MAX_EVIDENCE_SOURCE_LENGTH} characters.")
+
+    excerpt = observed["excerpt"]
+    if not isinstance(excerpt, str) or not excerpt.strip():
+        raise ValueError(f"{control}.excerpt must be a non-empty string.")
+    excerpt = excerpt.strip()
+    if len(excerpt) > MAX_EVIDENCE_EXCERPT_LENGTH:
+        raise ValueError(f"{control}.excerpt must be at most {MAX_EVIDENCE_EXCERPT_LENGTH} characters.")
+
+    return value, source, excerpt
 
 
 def review(case):
@@ -24,21 +57,26 @@ def review(case):
     if not isinstance(evidence, dict):
         raise ValueError("evidence must be a JSON object.")
 
+    if any(not isinstance(control, str) for control in evidence):
+        raise ValueError("Evidence control names must be strings.")
     unknown = evidence.keys() - CONTROLS.keys()
     if unknown:
         raise ValueError("Unknown evidence controls: " + ", ".join(sorted(unknown)))
-    for control, observed in evidence.items():
-        if observed is not None and type(observed) is not bool:
-            raise ValueError(f"{control} must be true, false, or null.")
+    normalized_evidence = {
+        control: _normalize_evidence(control, observed)
+        for control, observed in evidence.items()
+    }
 
     plan = list(CONTROLS) if processes_data else ["security_review_complete"]
     findings = []
     for control in plan:
-        observed = evidence.get(control)
+        observed, source, excerpt = normalized_evidence.get(control, (None, None, None))
         status = {True: "met", False: "not_met", None: "missing"}[observed]
         findings.append({
             "control": control,
             "evidence": observed,
+            "evidence_source": source,
+            "evidence_excerpt": excerpt,
             "status": status,
             "follow_up": None if observed is True else CONTROLS[control],
         })
@@ -65,3 +103,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

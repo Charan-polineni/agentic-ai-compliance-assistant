@@ -34,10 +34,10 @@ python compliance_assistant.py my_vendor.json
 ## How the review works
 
 1. **Plan.** Select the security review for every vendor. Add the agreement and retention controls when the vendor processes personal data.
-2. **Evaluate.** Treat `true` as met, `false` as unmet, and omitted or `null` evidence as missing. Unknown evidence control names and non-boolean, non-null evidence values are rejected even if a control does not apply to the case. Invalid inputs produce an error and exit code 2.
-3. **Report.** Return the evidence, result, and follow-up for each applicable control. A case with all controls met is marked `ready_for_human_review`. A human makes the final decision.
+2. **Evaluate.** Treat `true` as met, `false` as unmet, and omitted or `null` evidence as missing. Existing boolean inputs remain supported. A sourced evidence object uses `value`, `source`, and `excerpt`; the source is limited to 200 characters and the excerpt to 1,000. Unknown control names, malformed evidence objects, and invalid values are rejected, including for controls that do not apply to the case. Invalid inputs produce an error and exit code 2.
+3. **Report.** Return the evidence value, optional source and excerpt, result, and follow-up for each applicable control. A case with all controls met is marked `ready_for_human_review`. A human makes the final decision.
 
-The rule definitions live in `compliance_assistant.py`. To extend the project with an AI model, add a document-reading step that proposes evidence with source excerpts. Keep the control checks deterministic and have a reviewer verify the proposed evidence.
+The rule definitions live in `compliance_assistant.py`. Source names and excerpts are supplied by the intake and are not verified by this prototype. A human reviewer must open the cited source and confirm that it supports the value. Any future document-reading step should propose sourced evidence while leaving control checks deterministic and human-reviewed.
 
 ## Verify
 
@@ -51,7 +51,7 @@ The tests cover conditional controls, complete and missing evidence, invalid inp
 ## Boundaries and roadmap
 
 - This is a fictional demonstration, not legal advice, a certification, or a production compliance system.
-- Evidence is supplied as booleans; the program does not establish evidence authenticity or perform document extraction.
+- Sourced evidence objects preserve user-supplied source names and excerpts; the program does not verify authenticity, open documents, or perform document extraction.
 - No secrets, vendor documents, network calls or customer records are required.
 - Future work: source-referenced evidence extraction, a versioned policy, auditable decision history and human sign-off.
 
