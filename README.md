@@ -55,4 +55,3 @@ The tests cover conditional controls, complete and missing evidence, invalid inp
 - No secrets, vendor documents, network calls or customer records are required.
 - Future work: source-referenced evidence extraction, a versioned policy, auditable decision history and human sign-off.
 
-The original ZIP is retained as a historical snapshot; use the directly browsable source files at the repository root.
