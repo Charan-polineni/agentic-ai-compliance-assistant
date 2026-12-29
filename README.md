@@ -55,3 +55,8 @@ The tests cover conditional controls, complete and missing evidence, invalid inp
 - No secrets, vendor documents, network calls or customer records are required.
 - Future work: source-referenced evidence extraction, a versioned policy, auditable decision history and human sign-off.
 
+## Design decisions
+
+Keep control evaluation deterministic so reviewers can inspect why each finding was produced. Supplied source excerpts are retained for human review and are not independently verified.
+
+An LLM could propose evidence from documents, but it would need an annotated evaluation set, citation verification and privacy controls. Keep final control decisions in the rules engine and with the reviewer.
