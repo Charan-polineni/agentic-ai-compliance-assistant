@@ -88,13 +88,27 @@ def review(case):
         "findings": findings,
     }
 
+def _unique_object(pairs):
+    """Reject ambiguous JSON objects instead of silently replacing evidence."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value):
+    raise ValueError(f"Invalid JSON number: {value}")
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", nargs="?", type=Path, default=DEFAULT_CASE)
     args = parser.parse_args()
     try:
-        case = json.loads(args.case.read_text(encoding="utf-8-sig"))
+        case = json.loads(args.case.read_text(encoding="utf-8-sig"),
+                          object_pairs_hook=_unique_object, parse_constant=_reject_constant)
         report = review(case)
     except (OSError, ValueError) as error:
         parser.exit(2, f"error: {error}\n")

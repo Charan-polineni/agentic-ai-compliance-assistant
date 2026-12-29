@@ -95,6 +95,27 @@ class ReviewTests(unittest.TestCase):
                                  text=True, check=True)
         self.assertEqual(json.loads(process.stdout)["review_status"], "follow_up_required")
 
+    def test_ambiguous_json_cli_fails_without_report(self):
+        script = Path(__file__).with_name("compliance_assistant.py")
+        cases = [
+            '{"vendor":"Example","processes_personal_data":true,'
+            '"evidence":{"security_review_complete":false,"security_review_complete":true}}',
+            '{"vendor":"Example","processes_personal_data":true,'
+            '"evidence":{"security_review_complete":{"value":false,"value":true,'
+            '"source":"review.txt","excerpt":"Complete"}}}',
+            '{"vendor":"Example","processes_personal_data":true,"unused":NaN}',
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ambiguous.json"
+            for case in cases:
+                with self.subTest(case=case):
+                    path.write_text(case, encoding="utf-8")
+                    process = subprocess.run([sys.executable, str(script), str(path)],
+                                             capture_output=True, text=True)
+                    self.assertEqual(process.returncode, 2)
+                    self.assertEqual(process.stdout, "")
+                    self.assertIn("error:", process.stderr)
+
     def test_malformed_json_cli_fails_without_report(self):
         script = Path(__file__).with_name("compliance_assistant.py")
         with tempfile.TemporaryDirectory() as directory:
