@@ -1,4 +1,4 @@
-# Agentic AI Compliance Assistant
+# Policy Compliance Checker
 
 A dependency-free Python policy-review prototype that reviews a vendor intake against a fictional company policy. It selects applicable controls, evaluates the evidence, and produces a structured report with follow-up actions for a human reviewer.
 
